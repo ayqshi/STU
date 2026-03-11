@@ -1,0 +1,3408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stu - Music Studio 3.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg: #000000;
+            --surface: #0a0a0a;
+            --surface-elevated: #141414;
+            --surface-highlight: #1e1e1e;
+            --border: #2a2a2a;
+            --text-primary: #ffffff;
+            --text-secondary: #888888;
+            --text-tertiary: #444444;
+            --accent: #ffffff;
+            --mobile-bottom-bar: 80px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            font-size: 14px;
+            line-height: 1.4;
+            -webkit-font-smoothing: antialiased;
+            position: relative;
+        }
+
+        /* Animated background layers */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .music-stream {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0.07;
+        }
+
+        .music-stream-1 {
+            animation: stream1 20s infinite linear;
+        }
+
+        .music-stream-2 {
+            animation: stream2 30s infinite linear reverse;
+        }
+
+        .music-stream-3 {
+            animation: stream3 25s infinite linear;
+        }
+
+        @keyframes stream1 {
+            0% { transform: translateY(0) rotate(0deg); }
+            100% { transform: translateY(-100px) rotate(360deg); }
+        }
+
+        @keyframes stream2 {
+            0% { transform: translateX(0) rotate(0deg); }
+            100% { transform: translateX(100px) rotate(-360deg); }
+        }
+
+        @keyframes stream3 {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(50px, -50px) scale(1.1); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        /* Grainy texture background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuNjUiIG51bU9jdGF2ZXM9IjMiLz48ZmVDb2xvck1hdHJpeCB2YWx1ZXM9IjAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAuMSIvPjwvZmlsdGVyPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbHRlcj0idXJsKCNub2lzZSkiIG9wYWNpdHk9IjAuMDUiLz48L3N2Zz4=');
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Loading Screen */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.8s ease-out, visibility 0.8s ease-out;
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loading-logo {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--text-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Login Screen */
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9998;
+            transition: opacity 0.8s ease-out, visibility 0.8s ease-out;
+        }
+
+        .login-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .login-container {
+            width: 90%;
+            max-width: 400px;
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 2;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .login-logo {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .login-subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 14px;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--text-primary);
+            background: var(--surface-highlight);
+        }
+
+        .btn {
+            background: var(--text-primary);
+            color: var(--bg);
+            border: none;
+            padding: 14px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            width: 100%;
+            margin-top: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.5s;
+        }
+
+        .btn:active::before {
+            left: 100%;
+        }
+
+        .btn:hover {
+            background: #e0e0e0;
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface-highlight);
+        }
+
+        .btn-icon {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-primary);
+            font-size: 18px;
+        }
+
+        .btn-icon:hover {
+            background: var(--surface-elevated);
+        }
+
+        .btn-icon.active {
+            background: var(--surface-highlight);
+            color: var(--text-primary);
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 24px 0;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .divider span {
+            padding: 0 16px;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        /* App Container */
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Mobile First Header */
+        .header {
+            height: 56px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 16px;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .header-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Main Content */
+        .main {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+            padding-bottom: var(--mobile-bottom-bar);
+        }
+
+        /* Sidebar - Mobile First */
+        .sidebar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100%;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-out;
+            z-index: 50;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .sidebar.open {
+            transform: translateX(0);
+        }
+
+        .sidebar-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 40;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .sidebar-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-title {
+            font-size: 16px;
+            font-weight: 600;
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+
+        .sidebar.collapsed .sidebar-title {
+            opacity: 0;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+
+        .sidebar.collapsed .sidebar-content {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sidebar-section {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-section-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-tertiary);
+            margin-bottom: 12px;
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+
+        .sidebar.collapsed .sidebar-section-title {
+            opacity: 0;
+        }
+
+        /* Track List */
+        .track-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .track-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            opacity: 1;
+            transform: translateX(0);
+            transition: all 0.3s;
+        }
+
+        .sidebar.collapsed .track-item {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+
+        .track-item:hover {
+            background: var(--surface-elevated);
+        }
+
+        .track-item.selected {
+            background: var(--surface-highlight);
+        }
+
+        .track-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            margin-right: 12px;
+        }
+
+        .track-name {
+            flex: 1;
+        }
+
+        .track-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .track-btn {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .track-btn:hover {
+            background: var(--surface-elevated);
+            color: var(--text-primary);
+        }
+
+        .track-btn.muted {
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        /* Workspace */
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+            width: 100%;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            height: 48px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 8px;
+        }
+
+        .transport {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .time-display {
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 14px;
+            padding: 8px 12px;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            min-width: 100px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        /* Timeline */
+        .timeline-container {
+            flex: 1;
+            position: relative;
+            overflow: auto;
+        }
+
+        .ruler {
+            height: 40px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tracks-container {
+            position: relative;
+            min-height: 100%;
+        }
+
+        .track-lane {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            height: 80px;
+            position: relative;
+        }
+
+        .track-lane-header {
+            width: 120px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .track-lane-content {
+            flex: 1;
+            position: relative;
+            background: var(--bg);
+        }
+
+        /* Clips */
+        .clip {
+            position: absolute;
+            height: 60px;
+            top: 10px;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: move;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            font-size: 12px;
+            transition: all 0.2s;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        .clip:hover {
+            border-color: var(--text-primary);
+            z-index: 10;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .clip.selected {
+            border-color: var(--text-primary);
+            background: var(--surface-highlight);
+        }
+
+        .clip.dragging {
+            opacity: 0.7;
+            z-index: 100;
+        }
+
+        .clip-waveform {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .waveform-path {
+            stroke: var(--text-primary);
+            stroke-width: 1;
+            fill: none;
+            opacity: 0.7;
+        }
+
+        .clip-name {
+            position: relative;
+            z-index: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        /* Playhead */
+        .playhead {
+            position: absolute;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: var(--text-primary);
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .playhead::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: -5px;
+            width: 12px;
+            height: 12px;
+            background: var(--text-primary);
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+        }
+
+        /* Mobile Bottom Bar */
+        .mobile-bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: var(--mobile-bottom-bar);
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            z-index: 100;
+            padding: 0 16px;
+        }
+
+        .mobile-control-btn {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            color: var(--text-primary);
+            transition: all 0.2s;
+            font-size: 20px;
+        }
+
+        .mobile-control-btn:hover {
+            background: var(--surface-elevated);
+        }
+
+        .mobile-control-btn.play-btn {
+            width: 60px;
+            height: 60px;
+            background: var(--text-primary);
+            color: var(--bg);
+        }
+
+        .mobile-control-btn.play-btn:hover {
+            background: #e0e0e0;
+        }
+
+        /* Import Button for Mobile */
+        .mobile-import-btn {
+            position: fixed;
+            bottom: calc(var(--mobile-bottom-bar) + 16px);
+            right: 16px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--text-primary);
+            color: var(--bg);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            z-index: 90;
+            transition: all 0.2s;
+        }
+
+        .mobile-import-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .mobile-import-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Context Menu */
+        .context-menu {
+            position: fixed;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 0;
+            min-width: 180px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+
+        .context-menu.active {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .context-menu-item:hover {
+            background: var(--surface-highlight);
+        }
+
+        .context-menu-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 4px 0;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 2;
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: var(--surface-elevated);
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 20px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .modal-footer {
+            padding: 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* Confirmation Modal */
+        .confirm-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .confirm-modal.active {
+            display: flex;
+        }
+
+        .confirm-content {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            padding: 24px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        .confirm-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .confirm-message {
+            margin-bottom: 24px;
+            color: var(--text-secondary);
+        }
+
+        .confirm-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: calc(var(--mobile-bottom-bar) + 80px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateX(-50%) translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 2000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            max-width: 300px;
+        }
+
+        .notification.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .notification-icon {
+            font-size: 20px;
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .notification-message {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Dashboard */
+        .dashboard {
+            padding: 20px;
+            height: 100%;
+            overflow-y: auto;
+            padding-bottom: var(--mobile-bottom-bar);
+        }
+
+        .dashboard-header {
+            margin-bottom: 24px;
+        }
+
+        .dashboard-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .dashboard-subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+        }
+
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .project-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .project-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--text-primary);
+        }
+
+        .project-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .project-name {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .project-meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .project-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Effects Panel */
+        .effects-panel {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .effect-item {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .effect-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .effect-name {
+            font-weight: 600;
+        }
+
+        .effect-toggle {
+            width: 48px;
+            height: 24px;
+            background: var(--border);
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .effect-toggle.active {
+            background: var(--text-primary);
+        }
+
+        .effect-toggle::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: var(--bg);
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .effect-toggle.active::after {
+            transform: translateX(24px);
+        }
+
+        .effect-params {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .effect-param {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .effect-param-label {
+            font-size: 12px;
+            width: 80px;
+            color: var(--text-secondary);
+        }
+
+        .effect-slider {
+            flex: 1;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .effect-slider-value {
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            background: var(--surface-elevated);
+            padding: 2px 6px;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+        .effect-slider:hover .effect-slider-value {
+            opacity: 1;
+        }
+
+        .effect-slider-thumb {
+            position: absolute;
+            top: -5px;
+            width: 16px;
+            height: 16px;
+            background: var(--text-primary);
+            border-radius: 50%;
+            cursor: grab;
+        }
+
+        /* Equalizer */
+        .equalizer {
+            display: flex;
+            align-items: flex-end;
+            height: 120px;
+            gap: 8px;
+            padding: 16px;
+            background: var(--surface-elevated);
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .eq-band {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .eq-slider {
+            width: 100%;
+            height: 80px;
+            background: var(--border);
+            border-radius: 4px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .eq-slider-thumb {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 8px;
+            background: var(--text-primary);
+            border-radius: 4px;
+            cursor: grab;
+        }
+
+        .eq-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .tab:hover {
+            background: var(--surface-elevated);
+        }
+
+        .tab.active {
+            border-bottom-color: var(--text-primary);
+            color: var(--text-primary);
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Notes Panel */
+        .notes-panel {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .notes-toolbar {
+            display: flex;
+            gap: 8px;
+        }
+
+        .notes-content {
+            flex: 1;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .lyric-line {
+            display: flex;
+            margin-bottom: 12px;
+            padding: 8px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .lyric-line:hover {
+            background: var(--surface-highlight);
+        }
+
+        .lyric-timestamp {
+            width: 70px;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-right: 12px;
+            cursor: pointer;
+        }
+
+        .lyric-text {
+            flex: 1;
+        }
+
+        /* Recording Modal */
+        .recording-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .recording-modal.active {
+            display: flex;
+        }
+
+        .recording-container {
+            background: var(--surface);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            padding: 32px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .recording-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+
+        .recording-timer {
+            font-size: 48px;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            margin-bottom: 32px;
+            color: var(--text-primary);
+        }
+
+        .recording-controls {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .recording-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .recording-btn.record {
+            background: var(--text-primary);
+            color: var(--bg);
+        }
+
+        .recording-btn.pause {
+            background: var(--text-primary);
+            color: var(--bg);
+        }
+
+        .recording-btn.stop {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .recording-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* Desktop adjustments */
+        @media (min-width: 768px) {
+            .sidebar {
+                position: relative;
+                transform: translateX(0);
+                width: 280px;
+                box-shadow: none;
+            }
+            
+            .sidebar-backdrop {
+                display: none;
+            }
+            
+            .main {
+                padding-bottom: 0;
+            }
+            
+            .mobile-bottom-bar {
+                display: none;
+            }
+            
+            .mobile-import-btn {
+                display: none;
+            }
+            
+            .track-lane-header {
+                width: 180px;
+            }
+            
+            .notification {
+                bottom: 20px;
+                right: 20px;
+                left: auto;
+                transform: translateY(100px);
+            }
+            
+            .notification.show {
+                transform: translateY(0);
+            }
+        }
+
+        /* Touch support for mobile */
+        @media (pointer: coarse) {
+            .clip {
+                height: 64px;
+            }
+            
+            .track-lane {
+                height: 80px;
+            }
+            
+            .btn-icon {
+                width: 48px;
+                height: 48px;
+            }
+            
+            .context-menu-item {
+                padding: 16px;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-bg">
+        <svg class="music-stream music-stream-1" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#ffffff;stop-opacity:0.1" />
+                    <stop offset="100%" style="stop-color:#ffffff;stop-opacity:0" />
+                </linearGradient>
+            </defs>
+            <path d="M0,400 Q300,200 600,400 T1200,400 L1200,800 Q900,600 600,800 T0,800 Z" fill="url(#grad1)" />
+            <path d="M0,400 Q300,600 600,400 T1200,400 L1200,0 Q900,200 600,0 T0,0 Z" fill="url(#grad1)" />
+        </svg>
+        <svg class="music-stream music-stream-2" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#ffffff;stop-opacity:0.05" />
+                    <stop offset="100%" style="stop-color:#ffffff;stop-opacity:0" />
+                </linearGradient>
+            </defs>
+            <circle cx="200" cy="200" r="150" fill="url(#grad2)" />
+            <circle cx="1000" cy="600" r="200" fill="url(#grad2)" />
+            <circle cx="600" cy="400" r="100" fill="url(#grad2)" />
+        </svg>
+        <svg class="music-stream music-stream-3" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#ffffff;stop-opacity:0.08" />
+                    <stop offset="100%" style="stop-color:#ffffff;stop-opacity:0" />
+                </linearGradient>
+            </defs>
+            <path d="M100,100 L300,300 L500,100 L700,300 L900,100 L1100,300 L1100,500 L900,700 L700,500 L500,700 L300,500 L100,700 Z" fill="url(#grad3)" />
+        </svg>
+    </div>
+
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loading-screen">
+        <div class="loading-logo">Stu</div>
+        <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Login Screen -->
+    <div class="login-screen" id="login-screen">
+        <div class="login-container">
+            <div class="login-header">
+                <div class="login-logo">Stu</div>
+                <div class="login-subtitle">Music Production Studio 3.0</div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" id="login-email" placeholder="your@email.com">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" class="form-input" id="login-password" placeholder="••••••••">
+            </div>
+            
+            <button class="btn" id="login-btn">
+                <i class="fas fa-sign-in-alt"></i> Sign In
+            </button>
+            
+            <div class="divider">
+                <span>OR</span>
+            </div>
+            
+            <button class="btn btn-secondary" id="guest-btn">
+                <i class="fas fa-user"></i> Continue as Guest
+            </button>
+        </div>
+    </div>
+
+    <!-- App Container -->
+    <div class="app" id="app">
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="dashboard">
+            <div class="dashboard-header">
+                <h1 class="dashboard-title">Stu Studio</h1>
+                <p class="dashboard-subtitle">Professional Music Production</p>
+            </div>
+
+            <div style="margin-bottom: 24px;">
+                <button class="btn" onclick="showNewProjectModal()">
+                    <i class="fas fa-plus"></i> New Project
+                </button>
+                <button class="btn btn-secondary" onclick="document.getElementById('import-project').click()" style="margin-left: 8px;">
+                    <i class="fas fa-file-import"></i> Import
+                </button>
+                <input type="file" id="import-project" accept=".json" style="display: none;">
+            </div>
+
+            <div class="text-xs" style="margin-bottom: 12px;">PROJECTS</div>
+            <div id="project-grid" class="project-grid">
+                <!-- Projects will be rendered here -->
+            </div>
+
+            <div id="empty-state" style="display: none; text-align: center; padding: 64px 16px;">
+                <div style="font-size: 48px; margin-bottom: 16px; opacity: 0.3;">📁</div>
+                <div style="font-size: 18px; margin-bottom: 8px;">No projects</div>
+                <div class="text-secondary" style="margin-bottom: 24px;">Create your first project to get started</div>
+                <button class="btn" onclick="showNewProjectModal()">
+                    <i class="fas fa-plus"></i> Create Project
+                </button>
+            </div>
+        </div>
+
+        <!-- Studio View -->
+        <div id="studio-view" style="display: none; flex-direction: column; height: 100%;">
+            <header class="header">
+                <button class="btn-icon" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="logo">Stu</div>
+                <div style="flex: 1; margin-left: 16px;">
+                    <div id="project-name" style="font-weight: 600;">Untitled Project</div>
+                    <div class="text-xs" style="margin-top: 2px;">Saved</div>
+                </div>
+                
+                <div class="header-actions">
+                    <button class="btn-icon" onclick="backToDashboard()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <button class="btn-icon" onclick="showProjectDetailsModal()">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-icon" onclick="showExportModal()">
+                        <i class="fas fa-file-export"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="main">
+                <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebar()"></div>
+                <aside class="sidebar" id="sidebar">
+                    <div class="sidebar-header">
+                        <div class="sidebar-title">Tracks</div>
+                    </div>
+                    
+                    <div class="sidebar-content">
+                        <div class="sidebar-section">
+                            <button class="btn btn-secondary" style="width: 100%;" onclick="addTrack()">
+                                <i class="fas fa-plus"></i> Add Track
+                            </button>
+                            
+                            <div class="sidebar-section-title">TRACKS</div>
+                            <div class="track-list" id="track-list">
+                                <!-- Tracks will be rendered here -->
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <div class="workspace">
+                    <div class="toolbar">
+                        <div class="transport">
+                            <button class="btn-icon" onclick="skipToStart()">
+                                <i class="fas fa-step-backward"></i>
+                            </button>
+                            <button class="btn-icon" id="play-btn" onclick="togglePlay()">
+                                <i class="fas fa-play"></i>
+                            </button>
+                            <button class="btn-icon" onclick="stop()">
+                                <i class="fas fa-stop"></i>
+                            </button>
+                            <button class="btn-icon" onclick="skipToEnd()">
+                                <i class="fas fa-step-forward"></i>
+                            </button>
+                            <div class="time-display" id="time-display">00:00</div>
+                        </div>
+                    </div>
+                    
+                    <div class="ruler" id="ruler"></div>
+                    <div class="timeline-container" id="timeline">
+                        <div class="tracks-container" id="tracks-container">
+                            <!-- Track lanes will be rendered here -->
+                        </div>
+                        <div class="playhead" id="playhead"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Bottom Bar -->
+            <div class="mobile-bottom-bar">
+                <button class="mobile-control-btn" onclick="skipToStart()">
+                    <i class="fas fa-step-backward"></i>
+                </button>
+                <button class="mobile-control-btn play-btn" id="mobile-play-btn" onclick="togglePlay()">
+                    <i class="fas fa-play"></i>
+                </button>
+                <button class="mobile-control-btn" onclick="stop()">
+                    <i class="fas fa-stop"></i>
+                </button>
+                <button class="mobile-control-btn" onclick="skipToEnd()">
+                    <i class="fas fa-step-forward"></i>
+                </button>
+                <button class="mobile-control-btn" onclick="showRecordingModal()">
+                    <i class="fas fa-circle"></i>
+                </button>
+            </div>
+
+            <!-- Mobile Import Button -->
+            <button class="mobile-import-btn" onclick="showMobileImportModal()">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Effects Modal -->
+    <div id="effects-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Audio Effects</div>
+                <button class="modal-close" onclick="closeModal('effects-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="tabs">
+                    <div class="tab active" onclick="switchEffectTab('effects')">Effects</div>
+                    <div class="tab" onclick="switchEffectTab('equalizer')">Equalizer</div>
+                    <div class="tab" onclick="switchEffectTab('tts')">Text to Speech</div>
+                </div>
+                
+                <div id="effects-tab" class="tab-content active">
+                    <div class="effects-panel" id="effects-panel">
+                        <!-- Effects will be rendered here -->
+                    </div>
+                </div>
+                
+                <div id="equalizer-tab" class="tab-content">
+                    <div class="equalizer">
+                        <div class="eq-band">
+                            <div class="eq-slider" data-freq="60">
+                                <div class="eq-slider-thumb" style="bottom: 50%;"></div>
+                            </div>
+                            <div class="eq-label">60Hz</div>
+                        </div>
+                        <div class="eq-band">
+                            <div class="eq-slider" data-freq="230">
+                                <div class="eq-slider-thumb" style="bottom: 50%;"></div>
+                            </div>
+                            <div class="eq-label">230Hz</div>
+                        </div>
+                        <div class="eq-band">
+                            <div class="eq-slider" data-freq="910">
+                                <div class="eq-slider-thumb" style="bottom: 50%;"></div>
+                            </div>
+                            <div class="eq-label">910Hz</div>
+                        </div>
+                        <div class="eq-band">
+                            <div class="eq-slider" data-freq="4k">
+                                <div class="eq-slider-thumb" style="bottom: 50%;"></div>
+                            </div>
+                            <div class="eq-label">4kHz</div>
+                        </div>
+                        <div class="eq-band">
+                            <div class="eq-slider" data-freq="14k">
+                                <div class="eq-slider-thumb" style="bottom: 50%;"></div>
+                            </div>
+                            <div class="eq-label">14kHz</div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+                        <button class="btn btn-secondary" onclick="resetEqualizer()">Reset</button>
+                        <button class="btn btn-secondary" onclick="setEQPreset('rock')">Rock</button>
+                        <button class="btn btn-secondary" onclick="setEQPreset('pop')">Pop</button>
+                        <button class="btn btn-secondary" onclick="setEQPreset('jazz')">Jazz</button>
+                        <button class="btn btn-secondary" onclick="setEQPreset('bass')">Bass Boost</button>
+                    </div>
+                </div>
+                
+                <div id="tts-tab" class="tab-content">
+                    <div class="notes-panel">
+                        <div class="notes-toolbar">
+                            <button class="btn btn-secondary" onclick="addLyricLine()">
+                                <i class="fas fa-plus"></i> Add Line
+                            </button>
+                            <button class="btn btn-secondary" onclick="generateSpeech()">
+                                <i class="fas fa-microphone"></i> Generate
+                            </button>
+                        </div>
+                        <div class="notes-content" id="notes-content">
+                            <!-- Lyrics will be rendered here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('effects-modal')">Cancel</button>
+                <button class="btn" onclick="applyEffects()">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recording Modal -->
+    <div id="recording-modal" class="recording-modal">
+        <div class="recording-container">
+            <div class="recording-title">Recording</div>
+            <div class="recording-timer" id="recording-timer">00:00</div>
+            
+            <div class="recording-settings">
+                <div class="form-group">
+                    <label class="form-label">Input Source</label>
+                    <select class="form-select" id="recording-input">
+                        <option value="microphone">Microphone</option>
+                        <option value="linein">Line In</option>
+                        <option value="system">System Audio</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Quality</label>
+                    <select class="form-select" id="recording-quality">
+                        <option value="low">Low (128 kbps)</option>
+                        <option value="medium" selected>Medium (192 kbps)</option>
+                        <option value="high">High (320 kbps)</option>
+                        <option value="lossless">Lossless</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="recording-controls">
+                <div class="recording-btn record" id="record-btn">
+                    <i class="fas fa-microphone"></i>
+                </div>
+                <div class="recording-btn pause" id="pause-btn" style="display: none;">
+                    <i class="fas fa-pause"></i>
+                </div>
+                <div class="recording-btn stop" id="stop-recording-btn" style="display: none;">
+                    <i class="fas fa-stop"></i>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 8px; justify-content: center;">
+                <button class="btn btn-secondary" onclick="closeRecordingModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Import Modal -->
+    <div id="mobile-import-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Import Audio</div>
+                <button class="modal-close" onclick="closeModal('mobile-import-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Select Track</label>
+                    <select class="form-select" id="import-track-select">
+                        <!-- Track options will be populated here -->
+                    </select>
+                </div>
+                
+                <div style="margin: 20px 0;">
+                    <button class="btn" style="width: 100%;" onclick="document.getElementById('mobile-audio-files').click()">
+                        <i class="fas fa-folder-open"></i> Browse Files
+                    </button>
+                    <input type="file" id="mobile-audio-files" accept="audio/*,video/*" multiple style="display: none;">
+                </div>
+                
+                <div style="text-align: center; margin-top: 20px;">
+                    <div style="font-size: 48px; margin-bottom: 16px; opacity: 0.3;">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <div style="margin-bottom: 8px;">Tap to browse or drag files here</div>
+                    <div class="text-xs">MP3, WAV, OGG, MP4, MOV</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('mobile-import-modal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Details Modal -->
+    <div id="project-details-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Project Details</div>
+                <button class="modal-close" onclick="closeModal('project-details-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Project Name</label>
+                    <input type="text" class="form-input" id="details-name">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Artist</label>
+                    <input type="text" class="form-input" id="details-artist">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Album</label>
+                    <input type="text" class="form-input" id="details-album">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Genre</label>
+                    <input type="text" class="form-input" id="details-genre">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Year</label>
+                    <input type="number" class="form-input" id="details-year" min="1900" max="2100">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tempo (BPM)</label>
+                    <input type="number" class="form-input" id="details-bpm" min="60" max="200">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cover Art</label>
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <div id="cover-preview" style="width: 80px; height: 80px; background: var(--surface-elevated); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-image"></i>
+                        </div>
+                        <button class="btn btn-secondary" onclick="document.getElementById('cover-upload').click()">Upload Image</button>
+                        <input type="file" id="cover-upload" accept="image/*" style="display: none;">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('project-details-modal')">Cancel</button>
+                <button class="btn" onclick="saveProjectDetails()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="export-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Export Project</div>
+                <button class="modal-close" onclick="closeModal('export-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Format</label>
+                    <select class="form-select" id="export-format">
+                        <option value="wav">WAV</option>
+                        <option value="mp3">MP3</option>
+                        <option value="ogg">OGG</option>
+                        <option value="flac">FLAC</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Quality</label>
+                    <select class="form-select" id="export-quality">
+                        <option value="low">Low (128 kbps)</option>
+                        <option value="medium" selected>Medium (192 kbps)</option>
+                        <option value="high">High (320 kbps)</option>
+                        <option value="lossless">Lossless</option>
+                    </select>
+                </div>
+                <div class="export-progress">
+                    <div class="export-progress-bar" id="export-progress-bar"></div>
+                </div>
+                <div class="export-status" id="export-status">Ready to export</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('export-modal')">Cancel</button>
+                <button class="btn" onclick="startExport()">Export</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="confirm-modal" id="confirm-modal">
+        <div class="confirm-content">
+            <div class="confirm-title" id="confirm-title">Confirm Action</div>
+            <div class="confirm-message" id="confirm-message">Are you sure you want to proceed?</div>
+            <div class="confirm-buttons">
+                <button class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+                <button class="btn" id="confirm-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification">
+        <div class="notification-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="notification-content">
+            <div class="notification-title">Success</div>
+            <div class="notification-message">Operation completed</div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script>
+        // App State
+        const app = {
+            currentView: 'dashboard',
+            currentProject: null,
+            projects: [],
+            tracks: [],
+            clips: [],
+            audioBuffers: {},
+            zoom: 50,
+            selectedTrack: null,
+            selectedClips: [],
+            effects: [
+                { id: 'denoise', name: 'Denoise', enabled: false, params: { strength: 50 } },
+                { id: 'reverb', name: 'Reverb', enabled: false, params: { roomSize: 30, damping: 50, wetLevel: 30 } },
+                { id: 'distortion', name: 'Distortion', enabled: false, params: { amount: 20 } },
+                { id: 'autotune', name: 'Autotune', enabled: false, params: { strength: 50, speed: 50 } },
+                { id: 'compressor', name: 'Compressor', enabled: false, params: { threshold: -20, ratio: 4, attack: 5, release: 50 } },
+                { id: 'eq', name: 'EQ', enabled: false, params: { low: 0, mid: 0, high: 0 } },
+                { id: 'delay', name: 'Delay', enabled: false, params: { time: 30, feedback: 30, mix: 30 } },
+                { id: 'chorus', name: 'Chorus', enabled: false, params: { rate: 30, depth: 30, mix: 30 } }
+            ],
+            lyrics: [],
+            history: [],
+            historyIndex: -1,
+            isRecording: false,
+            recordingStartTime: 0,
+            recordingTimer: null,
+            audioContext: null,
+            isPlaying: false,
+            currentTime: 0,
+            startTime: 0,
+            animationId: null,
+            user: null,
+            isGuest: false
+        };
+
+        // Initialize
+        function init() {
+            // Show loading screen
+            setTimeout(() => {
+                document.getElementById('loading-screen').classList.add('hidden');
+                
+                // Check if user is logged in
+                const savedUser = localStorage.getItem('stu-user');
+                if (savedUser) {
+                    app.user = JSON.parse(savedUser);
+                    document.getElementById('login-screen').classList.add('hidden');
+                    initializeApp();
+                } else {
+                    setupLoginEvents();
+                }
+            }, 2000);
+        }
+
+        // Setup login events
+        function setupLoginEvents() {
+            document.getElementById('login-btn').addEventListener('click', login);
+            document.getElementById('guest-btn').addEventListener('click', loginAsGuest);
+            
+            // Enter key to login
+            document.getElementById('login-password').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    login();
+                }
+            });
+        }
+
+        // Login function
+        function login() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            if (email && password) {
+                app.user = {
+                    email,
+                    name: email.split('@')[0]
+                };
+                localStorage.setItem('stu-user', JSON.stringify(app.user));
+                document.getElementById('login-screen').classList.add('hidden');
+                initializeApp();
+                showNotification('Login Successful', `Welcome back, ${app.user.name}`, 'success');
+            } else {
+                showNotification('Login Failed', 'Please enter email and password', 'error');
+            }
+        }
+
+        // Login as guest
+        function loginAsGuest() {
+            app.isGuest = true;
+            app.user = {
+                email: 'guest@stu.com',
+                name: 'Guest User'
+            };
+            document.getElementById('login-screen').classList.add('hidden');
+            initializeApp();
+            showNotification('Guest Mode', 'You are using Stu Studio as a guest', 'success');
+        }
+
+        // Initialize app after login
+        function initializeApp() {
+            loadProjects();
+            renderDashboard();
+            setupEventListeners();
+            renderEffects();
+            
+            // Initialize audio context
+            app.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        // View management
+        function showView(viewName) {
+            // Hide all views
+            document.getElementById('dashboard-view').style.display = 'none';
+            document.getElementById('studio-view').style.display = 'none';
+            
+            // Show selected view
+            switch(viewName) {
+                case 'dashboard':
+                    document.getElementById('dashboard-view').style.display = 'block';
+                    app.currentView = 'dashboard';
+                    break;
+                case 'studio':
+                    document.getElementById('studio-view').style.display = 'flex';
+                    app.currentView = 'studio';
+                    break;
+            }
+        }
+
+        // Load projects from localStorage
+        function loadProjects() {
+            const saved = localStorage.getItem('stu-projects');
+            if (saved) {
+                app.projects = JSON.parse(saved);
+            }
+        }
+
+        // Save projects to localStorage
+        function saveProjects() {
+            localStorage.setItem('stu-projects', JSON.stringify(app.projects));
+        }
+
+        // Render dashboard
+        function renderDashboard() {
+            const grid = document.getElementById('project-grid');
+            const empty = document.getElementById('empty-state');
+            
+            if (app.projects.length === 0) {
+                grid.style.display = 'none';
+                empty.style.display = 'block';
+            } else {
+                grid.style.display = 'grid';
+                empty.style.display = 'none';
+                
+                grid.innerHTML = app.projects.map(project => `
+                    <div class="project-card" onclick="openProject('${project.id}')">
+                        <div class="project-name">${project.name}</div>
+                        <div class="project-meta">${project.tracks?.length || 0} tracks • ${project.bpm || 120} BPM</div>
+                        <div class="text-xs">${new Date(project.created || Date.now()).toLocaleDateString()}</div>
+                        <div class="project-actions">
+                            <button class="btn-icon" onclick="event.stopPropagation(); deleteProject('${project.id}')" style="font-size: 10px;">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Create new project
+        function createProject() {
+            const name = document.getElementById('new-project-name').value;
+            const bpm = parseInt(document.getElementById('new-project-bpm').value);
+            const timeSignature = document.getElementById('new-project-time-signature').value;
+            const key = document.getElementById('new-project-key').value;
+            
+            const project = {
+                id: Date.now().toString(),
+                name,
+                bpm,
+                timeSignature,
+                key,
+                created: Date.now(),
+                tracks: [
+                    { id: 'track1', name: 'Track 1', color: '#ffffff', muted: false, volume: 1 }
+                ],
+                clips: [],
+                metadata: {
+                    artist: '',
+                    album: '',
+                    genre: '',
+                    year: new Date().getFullYear(),
+                    notes: '',
+                    coverArt: null
+                }
+            };
+            
+            app.projects.push(project);
+            saveProjects();
+            closeModal('new-project-modal');
+            openProject(project.id);
+        }
+
+        // Open project
+        function openProject(projectId) {
+            const project = app.projects.find(p => p.id === projectId);
+            if (!project) return;
+            
+            app.currentProject = project;
+            app.tracks = [...(project.tracks || [])];
+            app.clips = [...(project.clips || [])];
+            app.lyrics = [...(project.lyrics || [])];
+            
+            showView('studio');
+            document.getElementById('project-name').textContent = project.name;
+            
+            renderStudio();
+        }
+
+        // Back to dashboard
+        function backToDashboard() {
+            if (app.currentProject) {
+                // Save current state
+                const projectIndex = app.projects.findIndex(p => p.id === app.currentProject.id);
+                if (projectIndex !== -1) {
+                    app.projects[projectIndex].tracks = [...app.tracks];
+                    app.projects[projectIndex].clips = [...app.clips];
+                    app.projects[projectIndex].lyrics = [...app.lyrics];
+                    saveProjects();
+                }
+            }
+            
+            showView('dashboard');
+            renderDashboard();
+        }
+
+        // Render studio
+        function renderStudio() {
+            renderTracks();
+            renderTimeline();
+            renderRuler();
+            renderLyrics();
+        }
+
+        // Render tracks
+        function renderTracks() {
+            const trackList = document.getElementById('track-list');
+            trackList.innerHTML = app.tracks.map(track => `
+                <div class="track-item ${app.selectedTrack === track.id ? 'selected' : ''}" onclick="selectTrack('${track.id}')">
+                    <div class="track-color" style="background: ${track.color}"></div>
+                    <div class="track-name">${track.name}</div>
+                    <div class="track-actions">
+                        <div class="track-btn ${track.muted ? 'muted' : ''}" onclick="event.stopPropagation(); toggleMute('${track.id}')">
+                            <i class="fas fa-volume-mute"></i>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render timeline
+        function renderTimeline() {
+            const container = document.getElementById('tracks-container');
+            container.innerHTML = app.tracks.map(track => `
+                <div class="track-lane">
+                    <div class="track-lane-header">
+                        <span>${track.name}</span>
+                        <div class="track-actions">
+                            <div class="track-btn ${track.muted ? 'muted' : ''}" onclick="toggleMute('${track.id}')">
+                                <i class="fas fa-volume-mute"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="track-lane-content" data-track="${track.id}">
+                        ${app.clips.filter(clip => clip.trackId === track.id).map(clip => `
+                            <div class="clip ${app.selectedClips.includes(clip.id) ? 'selected' : ''}" 
+                                 style="left: ${clip.start * app.zoom}px; width: ${clip.duration * app.zoom}px;"
+                                 data-clip="${clip.id}"
+                                 onclick="selectClip('${clip.id}', event)"
+                                 oncontextmenu="showClipContextMenu(event, '${clip.id}')">
+                                <div class="clip-waveform">
+                                    <svg width="100%" height="100%" id="waveform-${clip.id}">
+                                        ${generateWaveformPath(clip)}
+                                    </svg>
+                                </div>
+                                <div class="clip-name">${clip.name}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+            
+            // Make clips draggable
+            setupClipDragAndDrop();
+        }
+
+        // Generate waveform path for a clip
+        function generateWaveformPath(clip) {
+            // If we have audio data for this clip, use it
+            if (app.audioBuffers[clip.id]) {
+                const audioBuffer = app.audioBuffers[clip.id];
+                const data = audioBuffer.getChannelData(0);
+                const width = clip.duration * app.zoom;
+                const height = 60;
+                const points = Math.min(width, 200);
+                let path = '';
+                
+                for (let i = 0; i < points; i++) {
+                    const x = (i / points) * width;
+                    const index = Math.floor(i * data.length / points);
+                    const amplitude = data[index] * height / 2;
+                    const y = height / 2 - amplitude;
+                    
+                    if (i === 0) {
+                        path += `M ${x} ${y} `;
+                    } else {
+                        path += `L ${x} ${y} `;
+                    }
+                }
+                
+                return `<path class="waveform-path" d="${path}" />`;
+            } else {
+                // Generate a simple waveform visualization
+                const width = clip.duration * app.zoom;
+                const height = 60;
+                const points = 100;
+                let path = '';
+                
+                for (let i = 0; i < points; i++) {
+                    const x = (i / points) * width;
+                    const amplitude = Math.random() * height * 0.8 + height * 0.1;
+                    const y = height / 2 + (Math.random() > 0.5 ? -amplitude : amplitude);
+                    
+                    if (i === 0) {
+                        path += `M ${x} ${y} `;
+                    } else {
+                        path += `L ${x} ${y} `;
+                    }
+                }
+                
+                return `<path class="waveform-path" d="${path}" />`;
+            }
+        }
+
+        // Render ruler
+        function renderRuler() {
+            const ruler = document.getElementById('ruler');
+            const width = Math.max(2000, app.clips.length * 100);
+            ruler.style.width = width + 'px';
+            
+            let html = '';
+            const interval = app.zoom > 50 ? 1 : 2;
+            for (let i = 0; i < width / app.zoom / interval; i++) {
+                const time = i * interval;
+                const pos = time * app.zoom;
+                html += `
+                    <div style="position: absolute; left: ${pos}px; top: 8px; font-size: 10px; color: var(--text-secondary); cursor: pointer;" onclick="seekToTime(${time})">${formatTime(time)}</div>
+                    <div style="position: absolute; left: ${pos}px; top: 20px; width: 1px; height: 8px; background: var(--border);"></div>
+                `;
+            }
+            ruler.innerHTML = html;
+        }
+
+        // Format time
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Add track
+        function addTrack() {
+            const track = {
+                id: 'track' + Date.now(),
+                name: `Track ${app.tracks.length + 1}`,
+                color: '#ffffff',
+                muted: false,
+                volume: 1
+            };
+            app.tracks.push(track);
+            saveToHistory();
+            renderTracks();
+            renderTimeline();
+            showNotification('Track Added', track.name, 'success');
+        }
+
+        // Toggle mute
+        function toggleMute(trackId) {
+            const track = app.tracks.find(t => t.id === trackId);
+            if (track) {
+                track.muted = !track.muted;
+                renderTracks();
+            }
+        }
+
+        // Select track
+        function selectTrack(trackId) {
+            app.selectedTrack = trackId;
+            renderTracks();
+        }
+
+        // Select clip
+        function selectClip(clipId, event) {
+            if (event.ctrlKey || event.metaKey) {
+                const index = app.selectedClips.indexOf(clipId);
+                if (index === -1) {
+                    app.selectedClips.push(clipId);
+                } else {
+                    app.selectedClips.splice(index, 1);
+                }
+            } else {
+                app.selectedClips = [clipId];
+            }
+            renderTimeline();
+        }
+
+        // Setup clip drag and drop
+        function setupClipDragAndDrop() {
+            const clips = document.querySelectorAll('.clip');
+            
+            clips.forEach(clip => {
+                let isDragging = false;
+                let startX = 0;
+                let startLeft = 0;
+                
+                // Mouse events for desktop
+                clip.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0) return; // Only left click
+                    isDragging = true;
+                    startX = e.clientX;
+                    startLeft = parseInt(clip.style.left);
+                    clip.classList.add('dragging');
+                    
+                    const onMouseMove = (e) => {
+                        if (!isDragging) return;
+                        const deltaX = e.clientX - startX;
+                        const newLeft = startLeft + deltaX;
+                        clip.style.left = newLeft + 'px';
+                    };
+                    
+                    const onMouseUp = () => {
+                        if (!isDragging) return;
+                        isDragging = false;
+                        clip.classList.remove('dragging');
+                        
+                        // Update clip position
+                        const clipId = clip.dataset.clip;
+                        const clipObj = app.clips.find(c => c.id === clipId);
+                        if (clipObj) {
+                            clipObj.start = Math.max(0, parseInt(clip.style.left) / app.zoom);
+                            saveToHistory();
+                        }
+                        
+                        document.removeEventListener('mousemove', onMouseMove);
+                        document.removeEventListener('mouseup', onMouseUp);
+                    };
+                    
+                    document.addEventListener('mousemove', onMouseMove);
+                    document.addEventListener('mouseup', onMouseUp);
+                });
+                
+                // Touch events for mobile
+                clip.addEventListener('touchstart', (e) => {
+                    isDragging = true;
+                    startX = e.touches[0].clientX;
+                    startLeft = parseInt(clip.style.left);
+                    clip.classList.add('dragging');
+                });
+                
+                clip.addEventListener('touchmove', (e) => {
+                    if (!isDragging) return;
+                    const deltaX = e.touches[0].clientX - startX;
+                    const newLeft = startLeft + deltaX;
+                    clip.style.left = newLeft + 'px';
+                });
+                
+                clip.addEventListener('touchend', () => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    clip.classList.remove('dragging');
+                    
+                    // Update clip position
+                    const clipId = clip.dataset.clip;
+                    const clipObj = app.clips.find(c => c.id === clipId);
+                    if (clipObj) {
+                        clipObj.start = Math.max(0, parseInt(clip.style.left) / app.zoom);
+                        saveToHistory();
+                    }
+                });
+            });
+        }
+
+        // Playback controls
+        function togglePlay() {
+            if (!app.audioContext) {
+                app.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            
+            if (app.isPlaying) {
+                pause();
+            } else {
+                play();
+            }
+        }
+
+        function play() {
+            app.isPlaying = true;
+            app.startTime = app.audioContext.currentTime - app.currentTime;
+            document.getElementById('play-btn').innerHTML = '<i class="fas fa-pause"></i>';
+            document.getElementById('mobile-play-btn').innerHTML = '<i class="fas fa-pause"></i>';
+            
+            // Play all clips that are currently in the playhead position
+            playActiveClips();
+            
+            updatePlayhead();
+        }
+
+        function pause() {
+            app.isPlaying = false;
+            app.currentTime = app.audioContext.currentTime - app.startTime;
+            document.getElementById('play-btn').innerHTML = '<i class="fas fa-play"></i>';
+            document.getElementById('mobile-play-btn').innerHTML = '<i class="fas fa-play"></i>';
+            cancelAnimationFrame(app.animationId);
+            
+            // Stop all audio
+            if (app.sourceNodes) {
+                app.sourceNodes.forEach(node => {
+                    try {
+                        node.stop();
+                    } catch (e) {
+                        // Node might already be stopped
+                    }
+                });
+                app.sourceNodes = [];
+            }
+        }
+
+        function stop() {
+            pause();
+            app.currentTime = 0;
+            updatePlayheadPosition();
+        }
+
+        function playActiveClips() {
+            app.sourceNodes = [];
+            
+            app.clips.forEach(clip => {
+                // Check if the playhead is within this clip
+                if (app.currentTime >= clip.start && app.currentTime < clip.start + clip.duration) {
+                    // Check if we have audio data for this clip
+                    if (app.audioBuffers[clip.id]) {
+                        const track = app.tracks.find(t => t.id === clip.trackId);
+                        if (track && !track.muted) {
+                            // Create a new source node
+                            const source = app.audioContext.createBufferSource();
+                            source.buffer = app.audioBuffers[clip.id];
+                            
+                            // Create a gain node for volume control
+                            const gainNode = app.audioContext.createGain();
+                            gainNode.gain.value = track.volume || 1;
+                            
+                            // Connect nodes
+                            source.connect(gainNode);
+                            gainNode.connect(app.audioContext.destination);
+                            
+                            // Calculate offset and duration
+                            const offset = app.currentTime - clip.start;
+                            const duration = clip.duration - offset;
+                            
+                            // Start playing
+                            source.start(0, offset, duration);
+                            
+                            // Store the source node so we can stop it later
+                            app.sourceNodes.push(source);
+                        }
+                    }
+                }
+            });
+        }
+
+        function skipToStart() {
+            app.currentTime = 0;
+            updatePlayheadPosition();
+        }
+
+        function skipToEnd() {
+            let maxTime = 0;
+            app.clips.forEach(clip => {
+                const endTime = clip.start + clip.duration;
+                if (endTime > maxTime) {
+                    maxTime = endTime;
+                }
+            });
+            app.currentTime = maxTime;
+            updatePlayheadPosition();
+        }
+
+        function seekToTime(time) {
+            app.currentTime = time;
+            updatePlayheadPosition();
+            
+            // If playing, restart playback at the new position
+            if (app.isPlaying) {
+                pause();
+                play();
+            }
+        }
+
+        function updatePlayhead() {
+            if (!app.isPlaying) return;
+            
+            app.currentTime = app.audioContext.currentTime - app.startTime;
+            updatePlayheadPosition();
+            
+            // Check if we need to start/stop any clips
+            playActiveClips();
+            
+            app.animationId = requestAnimationFrame(updatePlayhead);
+        }
+
+        function updatePlayheadPosition() {
+            const playhead = document.getElementById('playhead');
+            playhead.style.left = (app.currentTime * app.zoom) + 'px';
+            document.getElementById('time-display').textContent = formatTime(app.currentTime);
+        }
+
+        // Recording
+        function showRecordingModal() {
+            document.getElementById('recording-modal').classList.add('active');
+            setupRecordingEvents();
+        }
+
+        function closeRecordingModal() {
+            document.getElementById('recording-modal').classList.remove('active');
+            stopRecording();
+        }
+
+        function setupRecordingEvents() {
+            document.getElementById('record-btn').addEventListener('click', startRecording);
+            document.getElementById('pause-btn').addEventListener('click', pauseRecording);
+            document.getElementById('stop-recording-btn').addEventListener('click', stopRecording);
+        }
+
+        let mediaRecorder;
+        let recordedChunks;
+
+        async function startRecording() {
+            if (!app.isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    recordedChunks = [];
+                    
+                    mediaRecorder.ondataavailable = (event) => {
+                        if (event.data.size > 0) {
+                            recordedChunks.push(event.data);
+                        }
+                    };
+                    
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                        const url = URL.createObjectURL(blob);
+                        
+                        // Create a new clip with the recording
+                        const clip = {
+                            id: 'clip' + Date.now(),
+                            trackId: app.tracks[0]?.id || 'track1',
+                            name: 'Recording',
+                            start: app.clips.length * 2,
+                            duration: 10, // Default duration, will be updated when loaded
+                            file: url,
+                            blob: blob
+                        };
+                        
+                        app.clips.push(clip);
+                        
+                        // Load the audio data
+                        loadAudioFile(url, clip.id);
+                        
+                        renderTimeline();
+                        showNotification('Recording Saved', 'Added to track', 'success');
+                    };
+                    
+                    mediaRecorder.start();
+                    app.isRecording = true;
+                    app.recordingStartTime = Date.now();
+                    
+                    document.getElementById('record-btn').style.display = 'none';
+                    document.getElementById('pause-btn').style.display = 'flex';
+                    document.getElementById('stop-recording-btn').style.display = 'flex';
+                    
+                    app.recordingTimer = setInterval(updateRecordingTimer, 100);
+                    
+                    showNotification('Recording Started', '', 'success');
+                } catch (error) {
+                    showNotification('Recording Failed', error.message, 'error');
+                }
+            }
+        }
+
+        function pauseRecording() {
+            if (app.isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.pause();
+                clearInterval(app.recordingTimer);
+                
+                document.getElementById('record-btn').style.display = 'flex';
+                document.getElementById('pause-btn').style.display = 'none';
+                
+                showNotification('Recording Paused', '', 'success');
+            }
+        }
+
+        function stopRecording() {
+            if (app.recordingTimer) {
+                clearInterval(app.recordingTimer);
+                app.recordingTimer = null;
+            }
+            
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+            }
+            
+            app.isRecording = false;
+            
+            document.getElementById('record-btn').style.display = 'flex';
+            document.getElementById('pause-btn').style.display = 'none';
+            document.getElementById('stop-recording-btn').style.display = 'none';
+            document.getElementById('recording-timer').textContent = '00:00';
+            
+            app.recordingStartTime = 0;
+        }
+
+        function updateRecordingTimer() {
+            if (app.recordingStartTime) {
+                const elapsed = Math.floor((Date.now() - app.recordingStartTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('recording-timer').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // Load audio file
+        async function loadAudioFile(url, clipId) {
+            try {
+                const response = await fetch(url);
+                const arrayBuffer = await response.arrayBuffer();
+                const audioBuffer = await app.audioContext.decodeAudioData(arrayBuffer);
+                
+                app.audioBuffers[clipId] = audioBuffer;
+                
+                // Update the clip duration
+                const clip = app.clips.find(c => c.id === clipId);
+                if (clip) {
+                    clip.duration = audioBuffer.duration;
+                    
+                    // Update the waveform
+                    const waveform = document.getElementById(`waveform-${clipId}`);
+                    if (waveform) {
+                        waveform.innerHTML = generateWaveformPath(clip);
+                    }
+                }
+                
+                renderTimeline();
+            } catch (error) {
+                console.error('Error loading audio file:', error);
+            }
+        }
+
+        // Mobile Import Modal
+        function showMobileImportModal() {
+            // Populate track select
+            const trackSelect = document.getElementById('import-track-select');
+            trackSelect.innerHTML = app.tracks.map(track => 
+                `<option value="${track.id}">${track.name}</option>`
+            ).join('');
+            
+            document.getElementById('mobile-import-modal').classList.add('active');
+            
+            // Setup file input events
+            const fileInput = document.getElementById('mobile-audio-files');
+            fileInput.addEventListener('change', handleMobileFileSelect);
+            
+            // Setup drag and drop for the modal
+            const modal = document.getElementById('mobile-import-modal');
+            modal.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                modal.classList.add('dragover');
+            });
+            
+            modal.addEventListener('dragleave', () => {
+                modal.classList.remove('dragover');
+            });
+            
+            modal.addEventListener('drop', (e) => {
+                e.preventDefault();
+                modal.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            });
+        }
+
+        function handleMobileFileSelect(e) {
+            const files = e.target.files;
+            const trackId = document.getElementById('import-track-select').value;
+            handleFiles(files, trackId);
+        }
+
+        function handleFiles(files, trackId) {
+            trackId = trackId || (app.tracks[0]?.id || 'track1');
+            
+            ([...files]).forEach(file => {
+                const url = URL.createObjectURL(file);
+                const clip = {
+                    id: 'clip' + Date.now() + Math.random(),
+                    trackId: trackId,
+                    name: file.name.replace(/\.[^/.]+$/, ""),
+                    start: app.clips.length * 2,
+                    duration: 4, // Will be updated when loaded
+                    file: url
+                };
+                app.clips.push(clip);
+                
+                // Load the audio file
+                loadAudioFile(url, clip.id);
+            });
+            
+            saveToHistory();
+            renderTimeline();
+            closeModal('mobile-import-modal');
+            showNotification('Audio Imported', `${files.length} file(s)`, 'success');
+        }
+
+        // Effects
+        function renderEffects() {
+            const effectsPanel = document.getElementById('effects-panel');
+            effectsPanel.innerHTML = app.effects.map(effect => `
+                <div class="effect-item">
+                    <div class="effect-header">
+                        <div class="effect-name">${effect.name}</div>
+                        <div class="effect-toggle ${effect.enabled ? 'active' : ''}" onclick="toggleEffect('${effect.id}')"></div>
+                    </div>
+                    <div class="effect-params">
+                        ${Object.entries(effect.params).map(([key, value]) => `
+                            <div class="effect-param">
+                                <div class="effect-param-label">${key}</div>
+                                <div class="effect-slider" data-effect="${effect.id}" data-param="${key}" onclick="updateEffectParam('${effect.id}', '${key}', event)">
+                                    <div class="effect-slider-value">${value}</div>
+                                    <div class="effect-slider-thumb" style="left: ${value}%"></div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleEffect(effectId) {
+            const effect = app.effects.find(e => e.id === effectId);
+            if (effect) {
+                effect.enabled = !effect.enabled;
+                renderEffects();
+                showNotification(`${effect.name} ${effect.enabled ? 'Enabled' : 'Disabled'}`, '', 'success');
+            }
+        }
+
+        function updateEffectParam(effectId, paramName, event) {
+            const effect = app.effects.find(e => e.id === effectId);
+            if (!effect) return;
+            
+            const slider = event.currentTarget;
+            const rect = slider.getBoundingClientRect();
+            const percent = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+            
+            effect.params[paramName] = Math.round(percent);
+            renderEffects();
+        }
+
+        function applyEffects() {
+            // Apply effects to selected clips
+            app.selectedClips.forEach(clipId => {
+                const clip = app.clips.find(c => c.id === clipId);
+                if (clip && app.audioBuffers[clipId]) {
+                    // Create a copy of the audio buffer
+                    const originalBuffer = app.audioBuffers[clipId];
+                    const newBuffer = app.audioContext.createBuffer(
+                        originalBuffer.numberOfChannels,
+                        originalBuffer.length,
+                        originalBuffer.sampleRate
+                    );
+                    
+                    // Copy the original data
+                    for (let channel = 0; channel < originalBuffer.numberOfChannels; channel++) {
+                        const originalData = originalBuffer.getChannelData(channel);
+                        const newData = newBuffer.getChannelData(channel);
+                        for (let i = 0; i < originalData.length; i++) {
+                            newData[i] = originalData[i];
+                        }
+                    }
+                    
+                    // Apply enabled effects
+                    app.effects.forEach(effect => {
+                        if (effect.enabled) {
+                            // Apply effect to the buffer
+                            applyEffectToBuffer(newBuffer, effect);
+                        }
+                    });
+                    
+                    // Store the modified buffer
+                    app.audioBuffers[clipId] = newBuffer;
+                    
+                    // Update the waveform
+                    const waveform = document.getElementById(`waveform-${clipId}`);
+                    if (waveform) {
+                        waveform.innerHTML = generateWaveformPath(clip);
+                    }
+                }
+            });
+            
+            showNotification('Effects Applied', '', 'success');
+            closeModal('effects-modal');
+        }
+
+        function applyEffectToBuffer(buffer, effect) {
+            // This is a simplified implementation
+            // In a real app, you would use proper audio processing algorithms
+            const data = buffer.getChannelData(0);
+            
+            switch (effect.id) {
+                case 'distortion':
+                    const amount = effect.params.amount / 100;
+                    for (let i = 0; i < data.length; i++) {
+                        data[i] = Math.tanh(data[i] * (1 + amount * 5));
+                    }
+                    break;
+                    
+                case 'compressor':
+                    const threshold = effect.params.threshold / 100;
+                    const ratio = effect.params.ratio;
+                    for (let i = 0; i < data.length; i++) {
+                        if (Math.abs(data[i]) > threshold) {
+                            data[i] = threshold + (Math.abs(data[i]) - threshold) / ratio;
+                        }
+                    }
+                    break;
+                    
+                // Add more effect implementations as needed
+            }
+        }
+
+        // Equalizer
+        function setupEqualizer() {
+            const eqSliders = document.querySelectorAll('.eq-slider');
+            eqSliders.forEach(slider => {
+                let isDragging = false;
+                
+                slider.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    updateEQSlider(slider, e);
+                });
+                
+                document.addEventListener('mousemove', (e) => {
+                    if (isDragging) {
+                        updateEQSlider(slider, e);
+                    }
+                });
+                
+                document.addEventListener('mouseup', () => {
+                    isDragging = false;
+                });
+            });
+        }
+
+        function updateEQSlider(slider, event) {
+            const rect = slider.getBoundingClientRect();
+            const percent = Math.max(0, Math.min(100, ((rect.bottom - event.clientY) / rect.height) * 100));
+            const thumb = slider.querySelector('.eq-slider-thumb');
+            thumb.style.bottom = percent + '%';
+            
+            const freq = slider.dataset.freq;
+            if (!app.eqValues) app.eqValues = {};
+            app.eqValues[freq] = percent;
+        }
+
+        function resetEqualizer() {
+            const eqSliders = document.querySelectorAll('.eq-slider');
+            eqSliders.forEach(slider => {
+                const thumb = slider.querySelector('.eq-slider-thumb');
+                thumb.style.bottom = '50%';
+            });
+            app.eqValues = {};
+            showNotification('Equalizer Reset', '', 'success');
+        }
+
+        function setEQPreset(preset) {
+            const presets = {
+                rock: { 60: 70, 230: 40, 910: 20, '4k': 60, '14k': 80 },
+                pop: { 60: 30, 230: 40, 910: 60, '4k': 40, '14k': 50 },
+                jazz: { 60: 50, 230: 60, 910: 40, '4k': 50, '14k': 40 },
+                bass: { 60: 90, 230: 70, 910: 30, '4k': 20, '14k': 10 }
+            };
+            
+            const eqSliders = document.querySelectorAll('.eq-slider');
+            eqSliders.forEach(slider => {
+                const freq = slider.dataset.freq;
+                const value = presets[preset][freq] || 50;
+                const thumb = slider.querySelector('.eq-slider-thumb');
+                thumb.style.bottom = value + '%';
+                
+                if (!app.eqValues) app.eqValues = {};
+                app.eqValues[freq] = value;
+            });
+            
+            showNotification(`EQ Preset Applied`, preset, 'success');
+        }
+
+        // Text to Speech
+        function addLyricLine() {
+            const timestamp = app.lyrics.length > 0 ? app.lyrics[app.lyrics.length - 1].timestamp + 2 : 0;
+            app.lyrics.push({
+                timestamp,
+                text: 'New lyric line'
+            });
+            renderLyrics();
+            showNotification('Lyric Line Added', '', 'success');
+        }
+
+        function renderLyrics() {
+            const notesContent = document.getElementById('notes-content');
+            notesContent.innerHTML = app.lyrics.map((lyric, index) => `
+                <div class="lyric-line">
+                    <div class="lyric-timestamp" onclick="seekToTime(${lyric.timestamp})">${formatTime(lyric.timestamp)}</div>
+                    <div class="lyric-text" onclick="editLyricText(${index})">${lyric.text}</div>
+                </div>
+            `).join('');
+        }
+
+        function editLyricText(index) {
+            const lyric = app.lyrics[index];
+            const newText = prompt('Enter lyric text:', lyric.text);
+            if (newText !== null) {
+                lyric.text = newText;
+                renderLyrics();
+            }
+        }
+
+        function generateSpeech() {
+            if (app.lyrics.length === 0) {
+                showNotification('No Lyrics', 'Add lyrics first', 'error');
+                return;
+            }
+            
+            // Create a dedicated TTS track if it doesn't exist
+            let ttsTrack = app.tracks.find(t => t.name === 'TTS');
+            if (!ttsTrack) {
+                ttsTrack = {
+                    id: 'track' + Date.now(),
+                    name: 'TTS',
+                    color: '#ffffff',
+                    muted: false,
+                    volume: 1
+                };
+                app.tracks.push(ttsTrack);
+                renderTracks();
+                renderTimeline();
+            }
+            
+            const lyricsText = app.lyrics.map(l => l.text).join(' ');
+            const duration = app.lyrics.length > 0 ? app.lyrics[app.lyrics.length - 1].timestamp + 2 : 4;
+            
+            // Create a simple TTS using Web Speech API
+            const utterance = new SpeechSynthesisUtterance(lyricsText);
+            utterance.rate = 1;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+            
+            // Create a new clip for the TTS
+            const clip = {
+                id: 'clip' + Date.now(),
+                trackId: ttsTrack.id,
+                name: 'TTS: ' + lyricsText.substring(0, 20) + '...',
+                start: app.clips.length * 2,
+                duration,
+                file: 'tts-generated',
+                isTTS: true
+            };
+            
+            app.clips.push(clip);
+            renderTimeline();
+            showNotification('Speech Generated', 'Added to TTS track', 'success');
+        }
+
+        // History/Undo/Redo
+        function saveToHistory() {
+            app.history = app.history.slice(0, app.historyIndex + 1);
+            app.history.push({
+                tracks: JSON.parse(JSON.stringify(app.tracks)),
+                clips: JSON.parse(JSON.stringify(app.clips))
+            });
+            
+            if (app.history.length > 50) {
+                app.history.shift();
+            } else {
+                app.historyIndex++;
+            }
+        }
+
+        function undo() {
+            if (app.historyIndex > 0) {
+                app.historyIndex--;
+                const state = app.history[app.historyIndex];
+                app.tracks = JSON.parse(JSON.stringify(state.tracks));
+                app.clips = JSON.parse(JSON.stringify(state.clips));
+                renderStudio();
+                showNotification('Undo', '', 'success');
+            }
+        }
+
+        function redo() {
+            if (app.historyIndex < app.history.length - 1) {
+                app.historyIndex++;
+                const state = app.history[app.historyIndex];
+                app.tracks = JSON.parse(JSON.stringify(state.tracks));
+                app.clips = JSON.parse(JSON.stringify(state.clips));
+                renderStudio();
+                showNotification('Redo', '', 'success');
+            }
+        }
+
+        // Context Menu
+        function showClipContextMenu(event, clipId) {
+            event.preventDefault();
+            
+            const contextMenu = document.getElementById('context-menu');
+            contextMenu.style.left = event.clientX + 'px';
+            contextMenu.style.top = event.clientY + 'px';
+            contextMenu.classList.add('active');
+            
+            app.selectedClips = [clipId];
+        }
+
+        // Custom confirmation modal
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            document.getElementById('confirm-modal').classList.add('active');
+            
+            document.getElementById('confirm-ok').onclick = () => {
+                document.getElementById('confirm-modal').classList.remove('active');
+                onConfirm();
+            };
+            
+            document.getElementById('confirm-cancel').onclick = () => {
+                document.getElementById('confirm-modal').classList.remove('active');
+            };
+        }
+
+        // Modal controls
+        function showNewProjectModal() {
+            const modal = document.createElement('div');
+            modal.className = 'modal active';
+            modal.id = 'new-project-modal';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <div class="modal-title">New Project</div>
+                        <button class="modal-close" onclick="closeModal('new-project-modal')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label class="form-label">Name</label>
+                            <input type="text" class="form-input" id="new-project-name" value="Untitled Project">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Tempo (BPM)</label>
+                            <input type="number" class="form-input" id="new-project-bpm" value="120" min="60" max="200">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Time Signature</label>
+                            <select class="form-select" id="new-project-time-signature">
+                                <option value="4/4">4/4</option>
+                                <option value="3/4">3/4</option>
+                                <option value="6/8">6/8</option>
+                                <option value="5/4">5/4</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Key</label>
+                            <select class="form-select" id="new-project-key">
+                                <option value="C">C</option>
+                                <option value="C#">C#</option>
+                                <option value="D">D</option>
+                                <option value="D#">D#</option>
+                                <option value="E">E</option>
+                                <option value="F">F</option>
+                                <option value="F#">F#</option>
+                                <option value="G">G</option>
+                                <option value="G#">G#</option>
+                                <option value="A">A</option>
+                                <option value="A#">A#</option>
+                                <option value="B">B</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="closeModal('new-project-modal')">Cancel</button>
+                        <button class="btn" onclick="createProject()">Create</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('active');
+                setTimeout(() => {
+                    if (modal.parentNode) {
+                        modal.parentNode.removeChild(modal);
+                    }
+                }, 300);
+            }
+        }
+
+        // Toggle sidebar
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            
+            if (sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                backdrop.classList.remove('active');
+            } else {
+                sidebar.classList.add('open');
+                backdrop.classList.add('active');
+            }
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            sidebar.classList.remove('open');
+            backdrop.classList.remove('active');
+        }
+
+        // Switch effects tab
+        function switchEffectTab(tabName) {
+            document.querySelectorAll('#effects-modal .tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('#effects-modal .tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            
+            if (tabName === 'equalizer') {
+                setTimeout(setupEqualizer, 100);
+            }
+        }
+
+        // Export
+        function showExportModal() {
+            document.getElementById('export-modal').classList.add('active');
+        }
+
+        function startExport() {
+            document.getElementById('export-status').textContent = 'Exporting...';
+            document.getElementById('export-progress-bar').style.width = '0%';
+            
+            // Simulate export progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                document.getElementById('export-progress-bar').style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    document.getElementById('export-status').textContent = 'Export complete!';
+                    
+                    // Create download link
+                    const dataStr = JSON.stringify(app.currentProject, null, 2);
+                    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                    
+                    const exportFileDefaultName = `${app.currentProject.name}.json`;
+                    
+                    const linkElement = document.createElement('a');
+                    linkElement.setAttribute('href', dataUri);
+                    linkElement.setAttribute('download', exportFileDefaultName);
+                    linkElement.click();
+                    
+                    setTimeout(() => {
+                        closeModal('export-modal');
+                    }, 2000);
+                } else {
+                    document.getElementById('export-status').textContent = `Exporting... ${progress}%`;
+                }
+            }, 200);
+        }
+
+        // Project Details
+        function showProjectDetailsModal() {
+            if (!app.currentProject) return;
+            
+            document.getElementById('details-name').value = app.currentProject.name;
+            document.getElementById('details-artist').value = app.currentProject.metadata?.artist || '';
+            document.getElementById('details-album').value = app.currentProject.metadata?.album || '';
+            document.getElementById('details-genre').value = app.currentProject.metadata?.genre || '';
+            document.getElementById('details-year').value = app.currentProject.metadata?.year || new Date().getFullYear();
+            document.getElementById('details-bpm').value = app.currentProject.bpm || 120;
+            
+            // Show cover art if available
+            if (app.currentProject.metadata?.coverArt) {
+                document.getElementById('cover-preview').innerHTML = `<img src="${app.currentProject.metadata.coverArt}" style="width: 100%; height: 100%; object-fit: cover;">`;
+            }
+            
+            document.getElementById('project-details-modal').classList.add('active');
+        }
+
+        function saveProjectDetails() {
+            if (!app.currentProject) return;
+            
+            app.currentProject.name = document.getElementById('details-name').value;
+            app.currentProject.metadata = app.currentProject.metadata || {};
+            app.currentProject.metadata.artist = document.getElementById('details-artist').value;
+            app.currentProject.metadata.album = document.getElementById('details-album').value;
+            app.currentProject.metadata.genre = document.getElementById('details-genre').value;
+            app.currentProject.metadata.year = parseInt(document.getElementById('details-year').value);
+            app.currentProject.bpm = parseInt(document.getElementById('details-bpm').value);
+            
+            document.getElementById('project-name').textContent = app.currentProject.name;
+            closeModal('project-details-modal');
+            showNotification('Project Details Saved', '', 'success');
+        }
+
+        // Delete project
+        function deleteProject(projectId) {
+            showConfirm('Delete Project', 'Are you sure you want to delete this project?', () => {
+                app.projects = app.projects.filter(p => p.id !== projectId);
+                saveProjects();
+                renderDashboard();
+                showNotification('Project Deleted', '', 'success');
+            });
+        }
+
+        // Notification
+        function showNotification(title, message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const icon = notification.querySelector('.notification-icon i');
+            
+            notification.querySelector('.notification-title').textContent = title;
+            notification.querySelector('.notification-message').textContent = message;
+            
+            notification.className = `notification show ${type}`;
+            
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-exclamation-circle';
+            }
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Import project
+            document.getElementById('import-project').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        try {
+                            const project = JSON.parse(event.target.result);
+                            project.id = Date.now().toString();
+                            app.projects.push(project);
+                            saveProjects();
+                            renderDashboard();
+                            showNotification('Project Imported', '', 'success');
+                        } catch (error) {
+                            showNotification('Import Failed', 'Invalid project file', 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            });
+            
+            // Cover upload
+            document.getElementById('cover-upload').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const coverPreview = document.getElementById('cover-preview');
+                        coverPreview.innerHTML = `<img src="${event.target.result}" style="width: 100%; height: 100%; object-fit: cover;">`;
+                        
+                        // Store in project metadata
+                        if (app.currentProject) {
+                            app.currentProject.metadata = app.currentProject.metadata || {};
+                            app.currentProject.metadata.coverArt = event.target.result;
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                    e.preventDefault();
+                    if (app.currentView === 'studio') {
+                        togglePlay();
+                    }
+                }
+                if (e.key === 'Delete' && app.selectedClips.length > 0) {
+                    deleteClip();
+                }
+                if (e.metaKey && e.key === 'z') {
+                    e.preventDefault();
+                    undo();
+                }
+                if (e.metaKey && e.key === 'y') {
+                    e.preventDefault();
+                    redo();
+                }
+            });
+            
+            // Close context menu on click outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.context-menu')) {
+                    document.getElementById('context-menu').classList.remove('active');
+                }
+            });
+            
+            // Global drag and drop for desktop
+            document.addEventListener('dragover', (e) => {
+                if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+                    e.preventDefault();
+                }
+            });
+            
+            document.addEventListener('drop', (e) => {
+                if (e.dataTransfer && e.dataTransfer.files.length > 0 && app.currentView === 'studio') {
+                    e.preventDefault();
+                    handleFiles(e.dataTransfer.files);
+                }
+            });
+        }
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
